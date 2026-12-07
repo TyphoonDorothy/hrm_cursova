@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}My Workspace — PeopleCore{% endblock %}
+{% block content %}
+{% if cabinet %}
+<div style="margin-bottom: 24px;">
+    <h1 class="page-title" style="margin-bottom: 6px;">Welcome back, {{ cabinet.employee.full_name }}</h1>
+    <p style="margin: 0; color: #555555; font-size: 14px; font-style: italic;">{{ inspirational_quote }}</p>
+</div>
+
+<div class="grid-3">
+    <div class="card" style="margin-bottom: 0;">
+        <div class="stat-label">Position & Department</div>
+        <div style="font-size: 16px; font-weight: 600;">{{ cabinet.employee.position }}</div>
+        <div class="muted">{{ cabinet.employee.department.name }}</div>
+    </div>
+    <div class="card" style="margin-bottom: 0;">
+        <div class="stat-label">Estimated Compensation</div>
+        <div class="stat-value">${{ "%.2f"|format(cabinet.calculated_salary) }}</div>
+        <div class="muted">{{ cabinet.employee.contract_type | capitalize }} plan</div>
+    </div>
+    <div class="card" style="margin-bottom: 0;">
+        <div class="stat-label">Logged Hours</div>
+        <div class="stat-value">{{ cabinet.total_hours }} hrs</div>
+        <p style="margin: 6px 0 10px; color: #64748b; font-size: 12px; font-style: italic;">{{ log_hours_quote }}</p>
+        {% set is_clocked_in = cabinet.attendance_records | selectattr("check_out", "none") | list | length > 0 %}
+        <div>
+            {% if is_clocked_in %}
+            <form method="POST" action="/employee/attendance">
+                <input type="hidden" name="action" value="checkout">
+                <button type="submit" class="danger sm">Clock Out</button>
+            </form>
+            {% else %}
+            <form method="POST" action="/employee/attendance">
+                <input type="hidden" name="action" value="checkin">
+                <button type="submit" class="success sm">Clock In</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div style="background: #C15F3C; color: #F4F3EE; border-radius: 10px; padding: 20px 24px; margin-bottom: 24px; display: flex; align-items: center; gap: 20px; box-shadow: 0 2px 6px rgba(193, 95, 60, 0.25);">
+    <img src="{{ url_for('static', filename='claude.png') }}"
+         alt="Claude Certification"
+         style="width: 64px; height: 64px; object-fit: contain; border-radius: 8px; background: rgba(244, 243, 238, 0.14); padding: 8px; flex-shrink: 0;">
+    <div style="font-style: normal;">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; margin-bottom: 4px; color: #F4F3EE; font-style: normal;">
+            Claude Certification Initiative
+        </div>
+        <div style="font-size: 18px; font-weight: 600; line-height: 1.35; margin-bottom: 4px; color: #F4F3EE; font-style: normal;">
+            {{ claude_quote }}
+        </div>
+        <div style="font-size: 13px; opacity: 0.9; color: #F4F3EE; font-style: normal;">
+            Anthropic Enterprise Credentialing Track
+        </div>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="card">
+        <h3 style="margin-bottom: 4px;">Request Time Off</h3>
+        <p style="margin: 0 0 16px; color: #64748b; font-size: 13px; font-style: italic;">{{ time_off_quote }}</p>
+        <form method="POST" action="/employee/leave">
+            <label>Leave Type</label>
+            <select name="leave_type" required>
+                <option value="Vacation">Vacation</option>
+                <option value="Sick Leave">Sick Leave</option>
+                <option value="Business Trip">Business Trip</option>
+            </select>
+            <div class="grid" style="margin-bottom: 0; gap: 12px;">
+                <div>
+                    <label>Start Date</label>
+                    <input type="date" name="start_date" required>
+                </div>
+                <div>
+                    <label>End Date</label>
+                    <input type="date" name="end_date" required>
+                </div>
+            </div>
+            <button type="submit">Submit Request</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>My Time Off Requests</h3>
+        <table>
+            <thead>
+                <tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for req in cabinet.leave_requests %}
+                <tr>
+                    <td>{{ req.leave_type }}</td>
+                    <td>{{ req.start_date }} – {{ req.end_date }}</td>
+                    <td>{{ req.duration_days }}</td>
+                    <td><span class="badge {{ req.status }}">{{ req.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="muted">No leave requests submitted yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="card">
+        <h3 style="margin-bottom: 4px;">Attendance History</h3>
+        <p style="margin: 0 0 16px; color: #64748b; font-size: 13px; font-style: italic;">{{ attendance_quote }}</p>
+        <table>
+            <thead>
+                <tr><th>Date</th><th>Clock In</th><th>Clock Out</th><th>Duration</th></tr>
+            </thead>
+            <tbody>
+                {% for rec in cabinet.attendance_records %}
+                <tr>
+                    <td>{{ rec.work_date }}</td>
+                    <td>{{ rec.check_in.strftime("%H:%M:%S") }}</td>
+                    <td>
+                        {% if rec.check_out %}
+                            {{ rec.check_out.strftime("%H:%M:%S") }}
+                        {% else %}
+                            <span class="badge Open">Active</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ rec.format_duration() }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="muted">No attendance records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3>My Documents</h3>
+        <table>
+            <thead>
+                <tr><th>Document</th><th>Issued</th><th>Summary</th></tr>
+            </thead>
+            <tbody>
+                {% for doc in cabinet.documents %}
+                <tr>
+                    <td>{{ doc.doc_type }}</td>
+                    <td>{{ doc.issue_date }}</td>
+                    <td>{{ doc.content }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="muted">No HR documents on file.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

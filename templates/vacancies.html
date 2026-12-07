@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Careers — PeopleCore{% endblock %}
+{% block content %}
+<h1 class="page-title">Open Positions</h1>
+
+<div class="card" style="background: #f5f5f5; border: none; border-left: 4px solid #0058a3;">
+    <p style="margin: 0 0 8px; color: #111111; font-size: 14px; font-style: italic;">
+        {{ hiring_quote.text }}
+    </p>
+    <div style="font-size: 13px; font-weight: 700; color: #0058a3;">
+        — {{ hiring_quote.author }}
+    </div>
+</div>
+
+{% if not vacancies %}
+<div class="card">
+    <p class="muted" style="margin: 0;">There are currently no open positions. Check back soon.</p>
+</div>
+{% endif %}
+
+{% for vac in vacancies %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+        <div>
+            <h2 style="margin-bottom: 4px;">{{ vac.title }}</h2>
+            <span class="muted">{{ vac.department_name }}</span>
+        </div>
+        <span class="badge {{ vac.status }}">{{ vac.status }}</span>
+    </div>
+    <p style="margin-bottom: 20px; color: #484848;">{{ vac.description }}</p>
+
+    <form method="POST" action="/vacancies/apply" style="display: flex; gap: 12px; align-items: flex-end;">
+        <input type="hidden" name="vacancy_id" value="{{ vac.id }}">
+        <div style="flex: 1;">
+            <label>Apply for this role</label>
+            <input type="text" name="candidate_info" placeholder="Full Name & Email (e.g. Alex Smith, alex@email.com)" required style="margin-bottom: 0;">
+        </div>
+        <button type="submit">Submit Application</button>
+    </form>
+</div>
+{% endfor %}
+{% endblock %}
